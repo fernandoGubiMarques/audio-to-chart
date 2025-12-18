@@ -41,7 +41,7 @@ class MidiTokenizer:
 
     def parse(self, path: str|Path):
 
-        midi = MidiFile(path)
+        midi = MidiFile(path, clip=True)
         sync_track: SyncTrack = self._build_sync_track(midi)
         track: MidiTrack = self._find_instrument_track(midi)
         events = self._find_note_events(track)
