@@ -27,8 +27,6 @@ class MidiTokenizer:
         self.type_to_id = {t: i for i, t in enumerate(self.token_types)}
 
     def parse(self, path: str | Path) -> np.ndarray:
-
-        # midi = PrettyMIDI(MidiFile(path))
         midi = PrettyMIDI(mido_object=MidiFile(path, clip=True))
         track: Instrument = self._find_instrument_track(midi)
         events = self._find_note_events(track)

@@ -34,6 +34,13 @@ def parse_args():
         help="Target sample rate (e.g., 16000, 44100)"
     )
     parser.add_argument(
+        "--channels",
+        choices=(1, 2),
+        type=int,
+        default=None,
+        help="Target number of audio channels (1=mono, 2=stereo)"
+    )
+    parser.add_argument(
         "--workers",
         type=int,
         default=None,
@@ -53,14 +60,13 @@ def is_audio_file(path: Path) -> bool:
 
 def probe_audio(path: Path):
     """
-    Returns (sample_rate: int, format_name: str)
+    Returns (sample_rate: int, channels: int)
     """
     cmd = [
         "ffprobe",
         "-v", "error",
         "-select_streams", "a:0",
-        "-show_entries", "stream=sample_rate",
-        "-show_entries", "format=format_name",
+        "-show_entries", "stream=sample_rate,channels",
         "-of", "default=noprint_wrappers=1:nokey=1",
         str(path),
     ]
@@ -75,21 +81,26 @@ def probe_audio(path: Path):
 
     lines = result.stdout.strip().splitlines()
     sample_rate = int(lines[0])
-    format_name = lines[1]
+    channels = int(lines[1])
 
-    return sample_rate, format_name
+    return sample_rate, channels
 
 
 def convert_one(
     src: Path,
     target_ext: str,
     sample_rate: int,
+    target_channels: int | None,
     dry_run: bool
 ):
     try:
-        src_sr, _ = probe_audio(src)
+        src_sr, src_ch = probe_audio(src)
 
-        if src.suffix.lower() == target_ext and src_sr == sample_rate:
+        if (
+            src.suffix.lower() == target_ext and
+            src_sr == sample_rate and
+            (target_channels is None or src_ch == target_channels)
+        ):
             return f"SKIP (already compliant): {src}"
 
         dst = src.with_suffix(target_ext)
@@ -102,8 +113,12 @@ def convert_one(
             "-y",
             "-i", str(src),
             "-ar", str(sample_rate),
-            str(dst)
         ]
+
+        if target_channels is not None:
+            cmd.extend(["-ac", str(target_channels)])
+
+        cmd.append(str(dst))
 
         subprocess.run(
             cmd,
@@ -146,6 +161,7 @@ def main():
                 path,
                 target_ext,
                 args.sample_rate,
+                args.channels,
                 args.dry_run
             )
             for path in files
