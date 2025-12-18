@@ -42,7 +42,7 @@ def process_file(file: Path, dry_run: bool) -> str:
         np.save(array_path, array, False)
         return f"OK: {file}"
     except Exception as e:
-        f"ERROR: {file}: {e}"
+        return f"ERROR: {file}: {e}"
 
 def main():
     args = parse_args()
